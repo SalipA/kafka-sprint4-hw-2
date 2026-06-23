@@ -1,0 +1,77 @@
+Предполагается, что каждый брокер будет доверять своему СА
+
+1. Создать приватные ключи для 3шт CA:
+openssl genpkey -algorithm RSA -out kafka0-ca.key
+openssl genpkey -algorithm RSA -out kafka1-ca.key
+openssl genpkey -algorithm RSA -out kafka2-ca.key
+
+2. Создать самоподписанные сертификаты 3 шт CA:
+openssl req -new -x509 -key kafka0-ca.key -out kafka0-ca.crt -days 365 -subj "/CN=Kafka-0-CA"
+openssl req -new -x509 -key kafka1-ca.key -out kafka1-ca.crt -days 365 -subj "/CN=Kafka-1-CA"
+openssl req -new -x509 -key kafka2-ca.key -out kafka2-ca.crt -days 365 -subj "/CN=Kafka-2-CA"
+
+3. Создать приватные ключи для каждого брокера:
+openssl genpkey -algorithm RSA -out kafka-0.key
+openssl genpkey -algorithm RSA -out kafka-1.key
+openssl genpkey -algorithm RSA -out kafka-2.key
+
+4. Создать CSR (запрос на сертификат) для каждого брокера:
+openssl req -new -key kafka-0.key -out kafka-0.csr -subj "/CN=kafka-0"
+openssl req -new -key kafka-1.key -out kafka-1.csr -subj "/CN=kafka-1"
+openssl req -new -key kafka-2.key -out kafka-2.csr -subj "/CN=kafka-2"
+
+3. Подписать сертификат с CA для каждого брокера:
+openssl x509 -req -in kafka-0.csr -CA kafka0-ca.crt -CAkey kafka0-ca.key -CAcreateserial -out kafka-0.crt -days 365
+openssl x509 -req -in kafka-1.csr -CA kafka1-ca.crt -CAkey kafka1-ca.key -CAcreateserial -out kafka-1.crt -days 365
+openssl x509 -req -in kafka-2.csr -CA kafka2-ca.crt -CAkey kafka2-ca.key -CAcreateserial -out kafka-2.crt -days 365
+
+4. Конвертировать приватный ключ и сертификат в PKCS12 для каждого брокера:
+openssl pkcs12 -export -in kafka-0.crt -inkey kafka-0.key -out kafka-0.p12 -name kafka-0 -password pass:password
+openssl pkcs12 -export -in kafka-1.crt -inkey kafka-1.key -out kafka-1.p12 -name kafka-1 -password pass:password
+openssl pkcs12 -export -in kafka-2.crt -inkey kafka-2.key -out kafka-2.p12 -name kafka-2 -password pass:password
+
+5. Импортировать сертификат в Keystore для каждого брокера :
+keytool -importkeystore -destkeystore kafka-0.jks -srckeystore kafka-0.p12 -srcstoretype PKCS12 -alias kafka-0 -storepass password -srcstorepass password
+keytool -importkeystore -destkeystore kafka-1.jks -srckeystore kafka-1.p12 -srcstoretype PKCS12 -alias kafka-1 -storepass password -srcstorepass password
+keytool -importkeystore -destkeystore kafka-2.jks -srckeystore kafka-2.p12 -srcstoretype PKCS12 -alias kafka-2 -storepass password -srcstorepass password
+
+6. Создать приватные ключи для приложения 3 шт:
+openssl genpkey -algorithm RSA -out client-kafka-0.key
+openssl genpkey -algorithm RSA -out client-kafka-1.key
+openssl genpkey -algorithm RSA -out client-kafka-2.key
+
+7. Создать CSR (запрос на сертификат) для приложения 3 шт:
+openssl req -new -key client-kafka-0.key -out client-kafka-0.csr -subj "/CN=client-kafka-0"
+openssl req -new -key client-kafka-1.key -out client-kafka-1.csr -subj "/CN=client-kafka-1"
+openssl req -new -key client-kafka-2.key -out client-kafka-2.csr -subj "/CN=client-kafka-2"
+
+8. Подписать сертификаты со всеми СА для приложения 3 шт:
+openssl x509 -req -in client-kafka-0.csr -CA kafka0-ca.crt -CAkey kafka0-ca.key -CAcreateserial -out client-kafka-0.crt -days 365
+openssl x509 -req -in client-kafka-1.csr -CA kafka1-ca.crt -CAkey kafka1-ca.key -CAcreateserial -out client-kafka-1.crt -days 365
+openssl x509 -req -in client-kafka-2.csr -CA kafka2-ca.crt -CAkey kafka2-ca.key -CAcreateserial -out client-kafka-2.crt -days 365
+
+9. Конвертировать приватные ключи и сертификаты приложения в PKCS12:
+openssl pkcs12 -export -in client-kafka-0.crt -inkey client-kafka-0.key -out client-kafka-0.p12 -name client-kafka-0 -password pass:password
+openssl pkcs12 -export -in client-kafka-1.crt -inkey client-kafka-1.key -out client-kafka-1.p12 -name client-kafka-1 -password pass:password
+openssl pkcs12 -export -in client-kafka-2.crt -inkey client-kafka-2.key -out client-kafka-2.p12 -name client-kafka-2 -password pass:password
+
+10. Импортировать сертификаты в Keystore приложения (1шт для приложения):
+keytool -importkeystore -destkeystore client-keystore.jks -srckeystore client-kafka-0.p12 -srcstoretype PKCS12 -alias client-kafka-0 -storepass password -srcstorepass password
+keytool -importkeystore -destkeystore client-keystore.jks -srckeystore client-kafka-1.p12 -srcstoretype PKCS12 -alias client-kafka-1 -storepass password -srcstorepass password
+keytool -importkeystore -destkeystore client-keystore.jks -srckeystore client-kafka-2.p12 -srcstoretype PKCS12 -alias client-kafka-2 -storepass password -srcstorepass password
+
+11. Импортировать сертификаты в truststore для каждого брокера:
+keytool -import -file kafka0-ca.crt -alias kafka0-ca -keystore truststore-0.jks
+keytool -import -file kafka1-ca.crt -alias kafka1-ca -keystore truststore-1.jks
+keytool -import -file kafka2-ca.crt -alias kafka2-ca -keystore truststore-2.jks
+
+12. Импортировать сертификаты truststore для приложения (1 шт для приложения):
+keytool -import -file kafka0-ca.crt -alias kafka-0 -keystore client-truststore.jks
+keytool -import -file kafka1-ca.crt -alias kafka-1 -keystore client-truststore.jks
+keytool -import -file kafka2-ca.crt -alias kafka-2 -keystore client-truststore.jks
+
+
+Команды для проверки состояния хранилищ
+
+keytool -list -keystore truststore-0.jks -storepass password
+keytool -list -keystore client-truststore.jks -storepass password

@@ -1,0 +1,151 @@
+version: "3.9"
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.4
+    hostname: zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper
+
+  kafka-0:
+    image: confluentinc/cp-kafka:7.4.4
+    hostname: kafka-0
+    container_name: kafka-0
+    ports:
+      - "9094:9094"
+    environment:
+        KAFKA_BROKER_ID: 0
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9094
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-0:9092,EXTERNAL://kafka-0:9094
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:SSL
+        KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+        KAFKA_MIN_IN_SYNC_REPLICAS: 2
+        KAFKA_SSL_KEYSTORE_FILENAME: kafka-0.jks
+        KAFKA_SSL_KEYSTORE_PASSWORD: password
+        KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-0.jks
+        KAFKA_SSL_TRUSTSTORE_FILENAME: truststore-0.jks
+        KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-0.jks
+        KAFKA_SSL_TRUSTSTORE_PASSWORD: password
+        KAFKA_SSL_TRUSTSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEYSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEY_PASSWORD: password
+        KAFKA_SSL_CLIENT_AUTH: required
+        KAFKA_SSL_KEY_CREDENTIALS: credentials
+        KAFKA_SUPER_USERS: "User:ANONYMOUS,User:kafka-sprint1-app"
+        KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "true"
+        KAFKA_AUTHORIZER_CLASS_NAME: "kafka.security.authorizer.AclAuthorizer"
+    volumes:
+        - kafka_0_data:/bitnami/kafka
+        - ./kafka-certs:/etc/kafka/secrets
+    depends_on:
+        - zookeeper
+
+
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.4.4
+    hostname: kafka-1
+    container_name: kafka-1
+    ports:
+        - "9095:9095"
+    environment:
+        KAFKA_BROKER_ID: 1
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9095
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,EXTERNAL://kafka-1:9095
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:SSL
+        KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+        KAFKA_MIN_IN_SYNC_REPLICAS: 2
+        KAFKA_SSL_KEYSTORE_FILENAME: kafka-1.jks
+        KAFKA_SSL_KEYSTORE_PASSWORD: password
+        KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-1.jks
+        KAFKA_SSL_TRUSTSTORE_FILENAME: truststore-1.jks
+        KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-1.jks
+        KAFKA_SSL_TRUSTSTORE_PASSWORD: password
+        KAFKA_SSL_TRUSTSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEYSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEY_PASSWORD: password
+        KAFKA_SSL_CLIENT_AUTH: required
+        KAFKA_SSL_KEY_CREDENTIALS: credentials
+        KAFKA_SUPER_USERS: "User:ANONYMOUS,User:kafka-sprint1-app"
+        KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "true"
+        KAFKA_AUTHORIZER_CLASS_NAME: "kafka.security.authorizer.AclAuthorizer"
+    volumes:
+        - kafka_1_data:/bitnami/kafka
+        - ./kafka-certs:/etc/kafka/secrets
+    depends_on:
+        - zookeeper
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.4.4
+    hostname: kafka-2
+    container_name: kafka-2
+    ports:
+      - "9096:9096"
+    environment:
+        KAFKA_BROKER_ID: 2
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9096
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,EXTERNAL://kafka-2:9096
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:SSL
+        KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+        KAFKA_MIN_IN_SYNC_REPLICAS: 2
+        KAFKA_SSL_KEYSTORE_FILENAME: kafka-2.jks
+        KAFKA_SSL_KEYSTORE_PASSWORD: password
+        KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-2.jks
+        KAFKA_SSL_TRUSTSTORE_FILENAME: truststore-2.jks
+        KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-2.jks
+        KAFKA_SSL_TRUSTSTORE_PASSWORD: password
+        KAFKA_SSL_TRUSTSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEYSTORE_CREDENTIALS: credentials
+        KAFKA_SSL_KEY_PASSWORD: password
+        KAFKA_SSL_CLIENT_AUTH: required
+        KAFKA_SSL_KEY_CREDENTIALS: credentials
+        KAFKA_SUPER_USERS: "User:ANONYMOUS,User:kafka-sprint1-app"
+        KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "true"
+        KAFKA_AUTHORIZER_CLASS_NAME: "kafka.security.authorizer.AclAuthorizer"
+    volumes:
+        - kafka_2_data:/bitnami/kafka
+        - ./kafka-certs:/etc/kafka/secrets
+    depends_on:
+        - zookeeper
+
+  kafka-sprint1-app:
+    build: ./
+    container_name: kafka-sprint1-app
+    ports:
+      - "8081:8081"
+    depends_on:
+      - kafka-1
+      - kafka-0
+    environment:
+      KAFKA_BOOTSTRAP_SERVER: kafka-0:9094,kafka-1:9095,kafka-2:9096
+      TOPIC_1: topic-1
+      TOPIC_2: topic-2
+      ACKS_CONFIG: 1
+      RETRIES_CONFIG: 3
+      SEND_MESSAGES_SCHEDULE: '*/10 * * * * * '
+      SESSION_TIMEOUT_MS_CONFIG: 120000
+      TOPIC_SEARCH_INTERVAL_MS: 60000
+      KAFKA_SECURITY_PROTOCOL: SSL
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/client-truststore.jks
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: password
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/client-keystore.jks
+      KAFKA_SSL_KEYSTORE_PASSWORD: password
+      KAFKA_SSL_KEY_PASSWORD: password
+    volumes:
+      - ./kafka-certs:/etc/kafka/secrets
+
+volumes:
+  zookeeper_data:
+  kafka_0_data:
+  kafka_1_data:
+  kafka_2_data:

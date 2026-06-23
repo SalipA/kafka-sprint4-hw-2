@@ -1,0 +1,135 @@
+kafka-topics --create \
+  --topic topic-1 \
+  --partitions 3 \
+  --replication-factor 1 \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-topics --create \
+  --topic topic-2 \
+  --partitions 3 \
+  --replication-factor 1 \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+  --topic '*' --operation DESCRIBE \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+  --topic '*' --operation DESCRIBE \
+  --bootstrap-server kafka-1:9095 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+  --topic '*' --operation DESCRIBE \
+  --bootstrap-server kafka-2:9096 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+  --topic 'topic-1' --operation WRITE \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+  --topic 'topic-2' --operation WRITE \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+  --topic 'topic-1' --operation WRITE \
+  --bootstrap-server kafka-1:9095 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+  --topic 'topic-2' --operation WRITE \
+  --bootstrap-server kafka-1:9095 \
+  --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+   --topic 'topic-1' --operation WRITE \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+   --topic 'topic-2' --operation WRITE \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+   --topic 'topic-1' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-0:9094 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+   --topic 'topic-1' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-1:9095 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+   --topic 'topic-1' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+
+
+kafka-acls --add --deny-principal User:CN=client-kafka-0 \
+   --topic 'topic-2' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-0:9094 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --deny-principal User:CN=client-kafka-1 \
+   --topic 'topic-2' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-1:9095 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --deny-principal User:CN=client-kafka-2 \
+   --topic 'topic-2' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties &&
+
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+  --topic '__consumer_offsets' --operation WRITE \
+  --bootstrap-server kafka-0:9094 \
+  --command-config /etc/kafka/secrets/ssl-config.properties &&
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+  --topic '__consumer_offsets' --operation WRITE \
+  --bootstrap-server kafka-1:9095 \
+  --command-config /etc/kafka/secrets/ssl-config.properties &&
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+  --topic '__consumer_offsets' --operation WRITE \
+  --bootstrap-server kafka-2:9096 \
+  --command-config /etc/kafka/secrets/ssl-config.properties &&
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+   --topic '__consumer_offsets' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-0:9094 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+   --topic '__consumer_offsets' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-1:9095 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+   --topic '__consumer_offsets' --operation READ \
+   --group push-consumer-group \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties &&
+
+kafka-acls --add --allow-principal User:CN=client-kafka-0 \
+   --topic '__consumer_offsets' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-0:9094 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-1 \
+   --topic '__consumer_offsets' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-1:9095 \
+   --command-config /etc/kafka/secrets/ssl-config.properties && \
+kafka-acls --add --allow-principal User:CN=client-kafka-2 \
+   --topic '__consumer_offsets' --operation READ \
+   --group pull-consumer-group \
+   --bootstrap-server kafka-2:9096 \
+   --command-config /etc/kafka/secrets/ssl-config.properties
+
+
+
+
